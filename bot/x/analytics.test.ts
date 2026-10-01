@@ -20,7 +20,15 @@ const record: AnswerRecord = {
 test('maps a record to an analytics event by outcome', () => {
   expect(mentionEvent(record)).toEqual({
     name: 'bot_reply',
-    properties: { source: 'deepseek', options: 2, posts: 2, confidence: 0.9, ms: 1200, error: null },
+    properties: {
+      source: 'deepseek',
+      mode: 'pick',
+      options: 2,
+      posts: 2,
+      confidence: 0.9,
+      ms: 1200,
+      error: null,
+    },
   })
   expect(mentionEvent({ ...record, reply: null }).name).toBe('bot_silent')
   expect(mentionEvent({ ...record, reply: null, error: 'Error: down' })).toMatchObject({

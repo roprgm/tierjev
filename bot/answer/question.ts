@@ -17,17 +17,22 @@ export const INSTRUCTIONS =
   'Choose none_of_the_above only when the options do not address the question at all.'
 
 // One option per candidate, escape option last. Candidates come from the thread, so NONE cannot collide.
-export function choiceQuestion(candidates: Candidates): ChoiceQuestion {
+// A whole set covers every possible answer, so it gets no escape: Jev took it for matters of taste.
+export function choiceQuestion(candidates: Candidates, wholeSet = false): ChoiceQuestion {
   const options = [...candidates.keys()].slice(0, MAX_OPTIONS - 1)
   return {
     type: 'choice',
-    instructions: INSTRUCTIONS,
+    instructions: wholeSet ? WHOLE_SET_INSTRUCTIONS : INSTRUCTIONS,
     criteria: {
       ...Object.fromEntries(options.map((option) => [option, null])),
-      [NONE]: 'None of the options correctly answers the question',
+      ...(!wholeSet && { [NONE]: 'None of the options correctly answers the question' }),
     },
   }
 }
+
+const WHOLE_SET_INSTRUCTIONS =
+  'Which option best answers the question asked in the summons, or the question asked earlier in the thread when the summons only calls the bot? ' +
+  'The options are every possible answer. For matters of taste, pick the one most people would choose, even on a close call.'
 
 export const topProbability = ({ choice, probabilities }: ChoiceAnswer) => probabilities?.[choice] ?? 0
 

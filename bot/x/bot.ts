@@ -2,6 +2,7 @@ import { createMemoryState } from '@chat-adapter/state-memory'
 import { createRedisState } from '@chat-adapter/state-redis'
 import type { XRawMessage } from '@chat-adapter/x'
 import { Chat, ConsoleLogger, type LogLevel, type StateAdapter } from 'chat'
+import { rankingImage } from '@/bot/answer/ranking'
 import { answerThread } from '@/bot/answer/verdict'
 import { describe, log, logError } from '@/bot/log'
 import { ThreadXAdapter } from '@/bot/x/adapter'
@@ -53,7 +54,13 @@ export function createBot({ x, state, answer, logger = 'info' }: Deps) {
         reply: verdict.reply,
         confidence: verdict.confidence,
       })
-      if (verdict.reply) await thread.post(verdict.reply)
+      if (verdict.ranking) {
+        const data = await rankingImage(verdict.ranking)
+        await thread.post({
+          raw: verdict.reply ?? '',
+          files: [{ data, filename: 'tierjev.png', mimeType: 'image/png' }],
+        })
+      } else if (verdict.reply) await thread.post(verdict.reply)
     } catch (error) {
       record.error = describe(error)
       logError('mention.failed', error, { id: post.id, author })

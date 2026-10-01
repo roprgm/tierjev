@@ -16,6 +16,7 @@ export function mentionEvent(record: AnswerRecord) {
     name,
     properties: {
       source: record.source,
+      mode: record.ranking ? 'rank' : 'pick',
       options: record.options.length,
       posts: record.thread.length,
       confidence: record.confidence ?? null,

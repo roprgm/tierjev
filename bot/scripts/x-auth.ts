@@ -3,7 +3,7 @@ import { required } from './env'
 
 const PORT = 5201
 const REDIRECT_URI = `http://localhost:${PORT}/callback`
-const SCOPES = 'tweet.read tweet.write users.read offline.access'
+const SCOPES = 'tweet.read tweet.write users.read media.write offline.access'
 
 const clientId = required('X_CLIENT_ID')
 const clientSecret = process.env.X_CLIENT_SECRET

@@ -1,5 +1,6 @@
 import { afterAll, beforeEach, expect, test } from 'bun:test'
 import { createMemoryState } from '@chat-adapter/state-memory'
+import type { answerThread, Verdict } from '@/bot/answer/verdict'
 import { CONSUMER_SECRET, signedDelivery, silentLogger, startXStub } from '@/bot/test/x-api-stub'
 import { ThreadXAdapter } from '@/bot/x/adapter'
 import { listAnswers } from '@/bot/x/answers'
@@ -29,14 +30,11 @@ const mention = (overrides: Record<string, unknown> = {}) => ({
   payload: { id: '501', text: TEXT, author_id: '111', conversation_id: '500', ...overrides },
 })
 
-const verdict = (reply: string | null) => async () => ({
-  reply,
-  source: 'deepseek' as const,
-  options: ['Jupiter'],
-  confidence: 0.9,
-})
+const verdict =
+  (reply: string | null, ranking?: Verdict['ranking']): typeof answerThread =>
+  async () => ({ reply, source: 'deepseek', options: ['Jupiter'], confidence: 0.9, ranking })
 
-function botWith(answer: ReturnType<typeof verdict>) {
+function botWith(answer: typeof answerThread) {
   const x = new ThreadXAdapter({
     consumerSecret: CONSUMER_SECRET,
     userAccessToken: 'token',
@@ -73,6 +71,30 @@ test('replies to the mention with the answer', async () => {
     options: ['Jupiter'],
   })
   expect(record.thread.map((p) => p.id)).toEqual(['501'])
+})
+
+test('replies to a ranking with the criterion and the tier board as an image', async () => {
+  const ranking = {
+    criterion: 'Most impressive planet',
+    items: [{ name: 'Jupiter', emoji: '🪐' }, { name: 'Mars' }, { name: 'Venus' }],
+    placements: [
+      { name: 'Jupiter', tier: 'S' as const },
+      { name: 'Mars', tier: 'B' as const },
+      { name: 'Venus', tier: 'D' as const },
+    ],
+  }
+  await deliver(botWith(verdict('Most impressive planet', ranking)), signedDelivery(mention()))
+  const paths = stub.calls.map((c) => c.path)
+  expect(paths).toContain('/2/media/upload/initialize')
+  expect(paths).toContain('/2/media/upload/777/append')
+  expect(paths).toContain('/2/media/upload/777/finalize')
+  expect(stub.calls.find((c) => c.path === '/2/media/upload/initialize')?.body).toMatchObject({
+    media_category: 'tweet_image',
+    media_type: 'image/png',
+  })
+  expect(replies().map((c) => c.body)).toEqual([
+    { reply: { in_reply_to_tweet_id: '501' }, text: 'Most impressive planet', media: { media_ids: ['777'] } },
+  ])
 })
 
 test('stays quiet when there is no answer', async () => {

@@ -6,15 +6,21 @@ export const silentLogger = new ConsoleLogger('silent')
 
 export type Call = { method: string; path: string; body?: unknown }
 
-// Serves GET /2/tweets/:id from the fixtures and records every request, including reply creation.
+// Serves GET /2/tweets/:id from the fixtures and records every request, including reply creation and media uploads.
 export function startXStub(fixtures: Record<string, unknown>, port = 0) {
   const calls: Call[] = []
   const server = Bun.serve({
     port,
     async fetch(request) {
       const { pathname } = new URL(request.url)
-      const body = request.method === 'POST' ? await request.json() : undefined
+      const json = request.headers.get('content-type')?.includes('application/json')
+      const body = json ? await request.json() : undefined
       calls.push({ method: request.method, path: pathname, body })
+      if (pathname.startsWith('/2/media/upload')) {
+        return pathname.endsWith('/append')
+          ? new Response(null, { status: 204 })
+          : Response.json({ data: { id: '777' } })
+      }
       if (request.method === 'POST' && pathname === '/2/tweets') {
         return Response.json({ data: { id: '900', text: (body as { text: string }).text } })
       }

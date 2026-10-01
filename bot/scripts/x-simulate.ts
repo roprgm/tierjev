@@ -72,7 +72,7 @@ try {
   console.log(`Webhook: ${response.status} ${await response.text()}`)
 
   const deadline = Date.now() + REPLY_TIMEOUT_MS
-  let reply: { text: string } | undefined
+  let reply: { text: string; media?: { media_ids: string[] } } | undefined
   while (!reply && Date.now() < deadline) {
     reply = stub.calls.find((call) => call.method === 'POST' && call.path === '/2/tweets')
       ?.body as typeof reply
@@ -80,7 +80,7 @@ try {
   }
   console.log(
     reply
-      ? `Reply: ${reply.text}`
+      ? `Reply: ${reply.text}${reply.media ? ` with media ${reply.media.media_ids.join(', ')}` : ''}`
       : 'No reply within 30s: the bot stayed quiet or failed, see the events above',
   )
 } finally {

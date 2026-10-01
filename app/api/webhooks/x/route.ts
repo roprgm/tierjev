@@ -3,7 +3,7 @@ import { withRequest } from '@/bot/x/analytics'
 import { getBot } from '@/bot/x/bot'
 
 export const runtime = 'nodejs'
-export const maxDuration = 30
+export const maxDuration = 60
 
 export function GET(request: Request) {
   return getBot().webhooks.x(request)
