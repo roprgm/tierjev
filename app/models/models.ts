@@ -1,10 +1,13 @@
 import type { TierSet } from '@/lib/types'
 
+export const modelGuidance =
+  'Prioritize actual capabilities over brand reputation, popularity or historical impact. Be decisive and use the whole scale: most things are ordinary and a few are genuinely great.'
+
 export const models: TierSet = {
   id: 'ai-models',
   title: 'AI Models',
   emoji: '🤖',
-  criterion: 'Best overall capability and impact',
+  criterion: 'Best overall model intelligence, reasoning, coding ability and instruction following',
   items: [
     { name: 'GPT 6.2 Sol', image: '/icons/openai.svg' },
     { name: 'GPT 6.1 Terra', image: '/icons/openai.svg' },

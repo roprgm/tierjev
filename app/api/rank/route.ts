@@ -1,3 +1,4 @@
+import { modelGuidance, models } from '@/app/models/models'
 import { rankItems } from '@/lib/jev'
 import { parseItems } from '@/lib/parse'
 import { clientIp, hashKey, rateLimited, redis, reportError } from '@/lib/server'
@@ -29,10 +30,12 @@ export async function POST(request: Request) {
   if (!query || query.length > 200 || !set)
     return Response.json({ error: 'Invalid request' }, { status: 400 })
 
+  const guidance = set.id === models.id ? modelGuidance : undefined
   const key = await hashKey(
     'rank2',
     query,
     set.items.map((it) => it.name),
+    ...(guidance ? [guidance] : []),
   )
   const cached = await redis?.get<RankResponse>(key)
   if (cached) return Response.json(cached)
@@ -50,7 +53,7 @@ export async function POST(request: Request) {
   }
 
   try {
-    const result: RankResponse = { placements: await rankItems(query, set.items) }
+    const result: RankResponse = { placements: await rankItems(query, set.items, guidance) }
     await redis?.set(key, result, { ex: CACHE_TTL })
     return Response.json(result)
   } catch (err) {
