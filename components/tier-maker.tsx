@@ -87,10 +87,12 @@ export const formatCountdown = (s: number) => `${Math.floor(s / 60)}:${String(s 
 
 const footerLink = 'cursor-pointer underline-offset-2 transition-colors hover:text-foreground hover:underline'
 
-export function TierMaker() {
+type Props = { fixed?: TierSet }
+
+export function TierMaker({ fixed }: Props) {
   const custom = useCustomSets()
   const sets = [...SETS, ...custom.sets]
-  const [set, setSet] = useState<TierSet>(SETS[0])
+  const [set, setSet] = useState<TierSet>(fixed ?? SETS[0])
   const [criterion, setCriterion] = useState(set.criterion)
   const [placements, setPlacements] = useState<Placement[]>([])
   const [loading, setLoading] = useState(false)
@@ -102,9 +104,10 @@ export function TierMaker() {
   const { message, notify } = useToast()
   const canDrag = manual || lockSeconds > 0
 
-  // First paint shows a real ranking: the default set's criterion is always a cache hit.
   useEffect(() => {
-    void submit()
+    if (!fixed) {
+      void submit()
+    }
   }, [])
 
   function fail(err: unknown) {
@@ -194,6 +197,57 @@ export function TierMaker() {
     } catch (err) {
       fail(err)
     }
+  }
+
+  if (fixed) {
+    let rankLabel = 'Rank with Jev'
+    if (loading) {
+      rankLabel = 'Ranking…'
+    } else if (lockSeconds > 0) {
+      rankLabel = formatCountdown(lockSeconds)
+    }
+    const onChange = loading ? undefined : applyLayout
+
+    return (
+      <main className="mx-auto max-w-4xl space-y-6 px-4 py-8">
+        <header className="flex flex-wrap items-center justify-between gap-3">
+          <div className="space-y-1">
+            <h1 className="text-2xl font-semibold tracking-tight">AI Model Tier List</h1>
+            <p className="text-sm text-muted-foreground">Drag each model into a tier from S to F.</p>
+          </div>
+          <div className="flex items-center gap-1">
+            <Button
+              variant="ghost"
+              className="px-2"
+              disabled={loading || placements.length === 0}
+              onClick={() => setPlacements([])}
+            >
+              Reset
+            </Button>
+            <Button variant="ghost" disabled={loading || lockSeconds > 0} onClick={() => submit()}>
+              {rankLabel}
+            </Button>
+            <Button onClick={share} disabled={loading || placements.length === 0}>
+              Share
+            </Button>
+          </div>
+        </header>
+        <TierBoard
+          items={fixed.items}
+          placements={placements}
+          loading={loading}
+          onChange={onChange}
+          centerPool
+        />
+        <footer className="flex justify-between text-xs text-muted-foreground">
+          <span>tierjev</span>
+          <Link href="/privacy" className={footerLink}>
+            Privacy
+          </Link>
+        </footer>
+        <Toast message={message} />
+      </main>
+    )
   }
 
   return (

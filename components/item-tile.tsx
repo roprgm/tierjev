@@ -71,6 +71,7 @@ export function ItemTile({ item, compact, onIcon, className, ...props }: Props) 
     )
   }
   const icon = <ItemIcon item={item} />
+  const model = item.image ? item.name.match(/^(GPT|Claude|Gemini|Muse) (.+)$/) : null
   return (
     <div
       {...props}
@@ -82,7 +83,12 @@ export function ItemTile({ item, compact, onIcon, className, ...props }: Props) 
       )}
     >
       {item.image ? (
-        <img src={item.image} alt="" className="size-10 rounded object-cover" />
+        <img
+          src={item.image}
+          alt={model?.[1] ?? ''}
+          draggable={false}
+          className="size-6 shrink-0 object-contain"
+        />
       ) : onIcon ? (
         <IconPicker
           value={item}
@@ -100,7 +106,7 @@ export function ItemTile({ item, compact, onIcon, className, ...props }: Props) 
       ) : (
         icon
       )}
-      <span className="line-clamp-2 text-[11px] leading-tight font-medium">{item.name}</span>
+      <span className="line-clamp-2 text-[11px] leading-tight font-medium">{model?.[2] ?? item.name}</span>
     </div>
   )
 }

@@ -32,8 +32,8 @@ const COLORS: Record<Tier, string> = {
   F: 'bg-tier-f',
 }
 
-const DURATION = 450
-const EASING = 'cubic-bezier(0.2, 0.8, 0.2, 1)'
+const DURATION = 380
+const EASING = 'cubic-bezier(0.22, 0.68, 0.25, 1)'
 
 type Rect = { left: number; top: number; width: number; height: number }
 
@@ -42,9 +42,7 @@ const docRect = (el: Element): Rect => {
   return { left: r.left + scrollX, top: r.top + scrollY, width: r.width, height: r.height }
 }
 
-// Animates elements marked with data-flip="<key>" from where they were on the previous render to
-// where they are now. Each clone flies inside its destination's data-flip-host, so a row's overflow
-// clips the whole flight and the tile appears to enter through the row's edge.
+// Animate above the board so neither the rows nor the collapsing pool can clip moving tiles.
 function useFlip(container: RefObject<HTMLElement | null>, deps: unknown[], enabled: () => boolean) {
   const previous = useRef(new Map<string, Rect>())
 
@@ -57,19 +55,27 @@ function useFlip(container: RefObject<HTMLElement | null>, deps: unknown[], enab
     previous.current = next
     if (!enabled() || before.size === 0 || matchMedia('(prefers-reduced-motion: reduce)').matches) return
 
+    const board = docRect(root)
     const cleanups: (() => void)[] = []
     tiles.forEach((el, i) => {
       const key = el.dataset.flip as string
       const from = before.get(key)
       const to = next.get(key)
-      const host = el.closest<HTMLElement>('[data-flip-host]')
-      if (!from || !to || !host || (from.left === to.left && from.top === to.top)) return
+      if (!from || !to || (from.left === to.left && from.top === to.top)) return
 
-      const hostRect = docRect(host)
       const clone = el.cloneNode(true) as HTMLElement
       clone.removeAttribute('data-flip')
-      clone.style.cssText += `;position:absolute;margin:0;z-index:1;pointer-events:none;left:${from.left - hostRect.left + host.scrollLeft}px;top:${from.top - hostRect.top + host.scrollTop}px;width:${from.width}px;height:${from.height}px`
-      host.appendChild(clone)
+      clone.inert = true
+      Object.assign(clone.style, {
+        position: 'absolute',
+        pointerEvents: 'none',
+        zIndex: '1',
+        left: `${from.left - board.left}px`,
+        top: `${from.top - board.top}px`,
+        width: `${from.width}px`,
+        height: `${from.height}px`,
+      })
+      root.appendChild(clone)
       el.style.visibility = 'hidden'
 
       const animation = clone.animate(
@@ -77,14 +83,21 @@ function useFlip(container: RefObject<HTMLElement | null>, deps: unknown[], enab
           { transform: 'translate(0, 0)' },
           { transform: `translate(${to.left - from.left}px, ${to.top - from.top}px)` },
         ],
-        { duration: DURATION, delay: i * 15, easing: EASING, fill: 'forwards' },
+        { duration: DURATION, delay: Math.min(i * 8, 80), easing: EASING, fill: 'both' },
       )
       const finish = () => {
         el.style.visibility = ''
         clone.remove()
       }
       animation.onfinish = finish
-      cleanups.push(finish)
+      cleanups.push(() => {
+        if (clone.isConnected) {
+          // A reset can interrupt a ranking mid-flight.
+          next.set(key, docRect(clone))
+          animation.cancel()
+          finish()
+        }
+      })
     })
     return () => {
       for (const cleanup of cleanups) cleanup()
@@ -129,6 +142,7 @@ type Layout = Record<Container, string[]>
 type Props = {
   items: Item[]
   placements: Placement[]
+  centerPool?: boolean
   loading?: boolean
   onChange?: (layout: Record<Tier, string[]>) => void
   onIcon?: (name: string, look: Pick<Item, 'emoji' | 'color'>) => void
@@ -145,7 +159,7 @@ function toLayout(items: Item[], placements: Placement[]): Layout {
 const containerOf = (layout: Layout, id: string): Container | undefined =>
   id in layout ? (id as Container) : (Object.keys(layout) as Container[]).find((c) => layout[c].includes(id))
 
-export function TierBoard({ items, placements, loading = false, onChange, onIcon }: Props) {
+export function TierBoard({ items, placements, centerPool, loading = false, onChange, onIcon }: Props) {
   const boardRef = useRef<HTMLDivElement>(null)
   const [dragging, setDragging] = useState<string | null>(null)
   // dnd-kit moves tiles during a drag and the drop leaves them where they are, so the FLIP hook only
@@ -238,7 +252,7 @@ export function TierBoard({ items, placements, loading = false, onChange, onIcon
       onDragEnd={handleDragEnd}
     >
       <TooltipProvider>
-        <div ref={boardRef} className="select-none space-y-6">
+        <div ref={boardRef} className="relative select-none">
           <div className="overflow-hidden rounded-xl border">
             {TIERS.map((tier) => (
               <Row key={tier} tier={tier} names={layout[tier]} droppable={interactive}>
@@ -246,13 +260,15 @@ export function TierBoard({ items, placements, loading = false, onChange, onIcon
               </Row>
             ))}
           </div>
-          <Pool names={layout.pool} droppable={interactive}>
+          <Pool names={layout.pool} droppable={interactive} centered={centerPool}>
             {layout.pool.map(tile)}
           </Pool>
         </div>
       </TooltipProvider>
       <DragOverlay
         dropAnimation={{
+          duration: 200,
+          easing: EASING,
           sideEffects: defaultDropAnimationSideEffects({ styles: { active: { opacity: '0' } } }),
         }}
       >
@@ -279,7 +295,6 @@ function Row({ tier, names, droppable, children }: RowProps) {
       <div
         ref={setNodeRef}
         data-clip
-        data-flip-host
         data-grow
         className={cn(
           'relative flex min-w-0 flex-1 flex-wrap gap-1 overflow-hidden bg-muted/40 p-1 transition-colors',
@@ -294,15 +309,17 @@ function Row({ tier, names, droppable, children }: RowProps) {
   )
 }
 
-function Pool({ names, droppable, children }: { names: string[]; droppable: boolean; children: ReactNode }) {
+type PoolProps = { names: string[]; droppable: boolean; centered?: boolean; children: ReactNode }
+
+function Pool({ names, droppable, centered, children }: PoolProps) {
   const { setNodeRef, isOver } = useDroppable({ id: POOL, disabled: !droppable })
   return (
     <div
       ref={setNodeRef}
-      data-flip-host
       data-grow
       className={cn(
-        'relative flex flex-wrap gap-1 overflow-hidden rounded-xl transition-colors',
+        'relative mt-6 flex flex-wrap gap-1 rounded-xl transition-colors',
+        centered && 'mx-auto max-w-[520px] justify-center gap-2',
         names.length > 0 && 'min-h-20',
         isOver && 'bg-muted/40',
       )}

@@ -12,6 +12,8 @@ export function parseItems(value: unknown): Item[] | null {
     const name = typeof it?.name === 'string' ? it.name.trim() : ''
     const emoji = typeof it?.emoji === 'string' && it.emoji.length <= 8 ? it.emoji : undefined
     const color = typeof it?.color === 'string' && /^#[0-9a-f]{6}$/i.test(it.color) ? it.color : undefined
+    const image =
+      typeof it?.image === 'string' && /^\/icons\/[a-z]+\.(png|svg)$/.test(it.image) ? it.image : undefined
     const description = typeof it?.description === 'string' ? truncate(it.description, 300) : undefined
     const url = typeof it?.url === 'string' && /^https:\/\//.test(it.url) ? it.url.slice(0, 300) : undefined
     if (!name || name.length > 60) return null
@@ -19,6 +21,7 @@ export function parseItems(value: unknown): Item[] | null {
       name,
       ...(emoji && { emoji }),
       ...(color && { color }),
+      ...(image && { image }),
       ...(description && { description }),
       ...(url && { url }),
     })
