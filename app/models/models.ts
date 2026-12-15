@@ -7,7 +7,7 @@ export const models: TierSet = {
   id: 'ai-models',
   title: 'AI Models',
   emoji: '🤖',
-  criterion: 'Best overall model intelligence, reasoning, coding ability and instruction following',
+  criterion: 'Best multimodal intelligence across text, image, voice, video and code',
   items: [
     { name: 'GPT 6.2 Sol', image: '/icons/openai.svg' },
     { name: 'GPT 6.1 Terra', image: '/icons/openai.svg' },
