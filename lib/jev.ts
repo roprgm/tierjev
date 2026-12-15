@@ -50,6 +50,7 @@ export async function scoreItems(
   criterion: string,
   items: Item[],
   context: Item[] = items,
+  guidance = 'Be decisive and use the whole scale: most things are ordinary, a few are genuinely great, and some are duds.',
 ): Promise<Scored[]> {
   const answers = await evaluate(
     { criterion, items: context.map((it) => it.name) },
@@ -58,7 +59,7 @@ export async function scoreItems(
         `i${i}`,
         {
           type: 'score',
-          instructions: `Rate ${it.description ? `"${it.name}" (${it.description})` : `"${it.name}"`} on: ${criterion}. Judge it against the other items in the list. Be decisive and use the whole scale: most things are ordinary, a few are genuinely great, and some are duds.`,
+          instructions: `Rate ${it.description ? `"${it.name}" (${it.description})` : `"${it.name}"`} on: ${criterion}. Judge it against the other items in the list. ${guidance}`,
           criteria: RUBRIC,
         },
       ]),
@@ -94,12 +95,8 @@ export function toTiers(scored: Scored[]): Placement[] {
   return placements
 }
 
-export async function rankItems(
-  criterion: string,
-  items: Item[],
-  context: Item[] = items,
-): Promise<Placement[]> {
-  return toTiers(await scoreItems(criterion, items, context))
+export async function rankItems(criterion: string, items: Item[], guidance?: string): Promise<Placement[]> {
+  return toTiers(await scoreItems(criterion, items, items, guidance))
 }
 
 const CRITERIA = Object.fromEntries(Object.entries(PALETTE).map(([name, { label }]) => [name, label]))

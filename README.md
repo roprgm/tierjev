@@ -6,6 +6,8 @@ Tier lists ranked by [Jev](https://vercel.com/ai-gateway/models/jev), TypeSafe A
 
 **[tierjev.com](https://www.tierjev.com)**
 
+The [AI model tier list](https://tierjev.com/models) starts with 12 unranked models. Drag them into tiers yourself or choose **Rank with Jev** to get a starting point. You can adjust the result and share your ranking.
+
 ## How it works
 
 1. **Pick or make a set.** Choose one of the bundled sets, generate a new one from a topic with DeepSeek, or paste your own list. Generated and pasted sets open in a preview where you can drop items and change their emoji or colour before creating them.
